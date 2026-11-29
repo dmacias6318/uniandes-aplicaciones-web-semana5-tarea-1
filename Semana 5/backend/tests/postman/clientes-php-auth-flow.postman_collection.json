@@ -1,0 +1,337 @@
+{
+  "info": {
+    "name": "Clientes - Flujo auth + CRUD (PHP)",
+    "description": "Flujo completo contra el backend PHP de clientes: CSRF -> login -> renovar CSRF -> me -> listar -> crear -> editar -> eliminar -> logout. Base: http://localhost/sexto/semana%205/backend (variable {{base}}). El encabezado X-XSRF-TOKEN usa la variable {{csrf}} actualizada por los scripts de cada paso.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base", "value": "http://localhost/sexto/semana%205/backend" },
+    { "key": "csrf", "value": "" },
+    { "key": "clienteId", "value": "" },
+    { "key": "username", "value": "admin" },
+    { "key": "password", "value": "admin123" }
+  ],
+  "item": [
+    {
+      "name": "01 - Obtener CSRF",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 y requestToken presente', function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().requestToken).to.be.a('string').and.not.empty;",
+              "});",
+              "pm.collectionVariables.set('csrf', pm.response.json().requestToken);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{base}}/auth.php?action=csrf", "host": ["{{base}}"], "query": [{ "key": "action", "value": "csrf" }] }
+      }
+    },
+    {
+      "name": "02 - Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 y username', function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().username).to.eql(pm.collectionVariables.get('username'));",
+              "    pm.expect(pm.response.json().expiresInSeconds).to.eql(1800);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-XSRF-TOKEN", "value": "{{csrf}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"username\":\"{{username}}\",\"password\":\"{{password}}\"}"
+        },
+        "url": { "raw": "{{base}}/auth.php?action=login", "host": ["{{base}}"], "query": [{ "key": "action", "value": "login" }] }
+      }
+    },
+    {
+      "name": "03 - Renovar CSRF (post-login)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 y nuevo token', function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().requestToken).to.be.a('string').and.not.empty;",
+              "});",
+              "pm.collectionVariables.set('csrf', pm.response.json().requestToken);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{base}}/auth.php?action=csrf", "host": ["{{base}}"], "query": [{ "key": "action", "value": "csrf" }] }
+      }
+    },
+    {
+      "name": "04 - Me (sesión activa)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 y username', function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().username).to.eql(pm.collectionVariables.get('username'));",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{base}}/auth.php?action=me", "host": ["{{base}}"], "query": [{ "key": "action", "value": "me" }] }
+      }
+    },
+    {
+      "name": "05 - Listar clientes",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 y arreglo', function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json()).to.be.an('array');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{base}}/api.php", "host": ["{{base}}"] }
+      }
+    },
+    {
+      "name": "06 - Crear cliente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('201 y objeto creado', function () {",
+              "    pm.response.to.have.status(201);",
+              "    const c = pm.response.json();",
+              "    pm.expect(c.id).to.be.a('number');",
+              "    pm.expect(c.nombre).to.eql('Postman');",
+              "});",
+              "pm.collectionVariables.set('clienteId', String(pm.response.json().id));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-XSRF-TOKEN", "value": "{{csrf}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"nombre\":\"Postman\",\"apellido\":\"Prueba\",\"correo\":\"postman@test.com\",\"telefono\":\"0990000000\"}"
+        },
+        "url": { "raw": "{{base}}/api.php", "host": ["{{base}}"] }
+      }
+    },
+    {
+      "name": "07 - Obtener cliente por id",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 y mismo id', function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(String(pm.response.json().id)).to.eql(pm.collectionVariables.get('clienteId'));",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{base}}/api.php?id={{clienteId}}", "host": ["{{base}}"], "query": [{ "key": "id", "value": "{{clienteId}}" }] }
+      }
+    },
+    {
+      "name": "08 - Editar cliente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200 y nombre actualizado', function () {",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.json().nombre).to.eql('PostmanEdit');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-XSRF-TOKEN", "value": "{{csrf}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"nombre\":\"PostmanEdit\",\"apellido\":\"Prueba\",\"correo\":\"postman@test.com\",\"telefono\":\"0990000000\"}"
+        },
+        "url": { "raw": "{{base}}/api.php?id={{clienteId}}", "host": ["{{base}}"], "query": [{ "key": "id", "value": "{{clienteId}}" }] }
+      }
+    },
+    {
+      "name": "09 - Mutación SIN CSRF (espera 400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('400 invalid_csrf_token', function () {",
+              "    pm.response.to.have.status(400);",
+              "    pm.expect(pm.response.json().error).to.eql('invalid_csrf_token');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"nombre\":\"Sin\",\"apellido\":\"Token\",\"correo\":\"x@y.com\",\"telefono\":\"1\"}"
+        },
+        "url": { "raw": "{{base}}/api.php", "host": ["{{base}}"] }
+      }
+    },
+    {
+      "name": "10 - Cliente inexistente (espera 404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('404 not_found', function () {",
+              "    pm.response.to.have.status(404);",
+              "    pm.expect(pm.response.json().error).to.eql('not_found');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{base}}/api.php?id=999999", "host": ["{{base}}"], "query": [{ "key": "id", "value": "999999" }] }
+      }
+    },
+    {
+      "name": "11 - Eliminar cliente",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('204', function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "X-XSRF-TOKEN", "value": "{{csrf}}" }
+        ],
+        "url": { "raw": "{{base}}/api.php?id={{clienteId}}", "host": ["{{base}}"], "query": [{ "key": "id", "value": "{{clienteId}}" }] }
+      }
+    },
+    {
+      "name": "12 - Logout",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('204', function () {",
+              "    pm.response.to.have.status(204);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "X-XSRF-TOKEN", "value": "{{csrf}}" }
+        ],
+        "url": { "raw": "{{base}}/auth.php?action=logout", "host": ["{{base}}"], "query": [{ "key": "action", "value": "logout" }] }
+      }
+    },
+    {
+      "name": "13 - Me tras logout (espera 401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('401 unauthorized', function () {",
+              "    pm.response.to.have.status(401);",
+              "    pm.expect(pm.response.json().error).to.eql('unauthorized');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{base}}/auth.php?action=me", "host": ["{{base}}"], "query": [{ "key": "action", "value": "me" }] }
+      }
+    }
+  ]
+}
